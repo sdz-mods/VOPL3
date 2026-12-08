@@ -161,7 +161,7 @@ SBEMUL as needed (including FM tables moved by earlier VOPL3 versions, where
 
 ## Install choices: who handles which ports
 
-`INSTALL.BAT` asks two independent questions:
+`INSTALL.BAT` asks two independent port-routing questions:
 
 | | **VOPL3** (recommended) | **Left free** | **SBEMUL** (stock) |
 |---|---|---|---|
@@ -176,6 +176,27 @@ Leaving both to SBEMUL isn't offered, since VOPL3 would have nothing to do. When
 VOPL3 doesn't play FM, the renderer opens no audio stream at all. The choices are
 stored in the registry (`HKLM\Software\VOPL3`: `Fm` = 1 VOPL3, 2 left free,
 0 SBEMUL; `Midi` = 1 VOPL3, 0 SBEMUL); to change them, run `INSTALL.BAT` again.
+
+It also offers a separate **experimental SBEMUL digital-audio workaround**:
+**Keep current / Enable / Disable**. This adjusts packet sizes and DMA-query
+pacing to address choppy or repeated DOS sound effects observed with short
+refill leads. **It is not needed for VOPL3 operation**, does not change FM/MIDI
+routing, and is not a general fix for Windows games or pure DOS.
+
+The optional `SBPCM.EXE` accepts only the exact tested **4.10.2222** image
+(stock or VOPL3 port tables), verified by full-image SHA-256 with only recognized
+port routing and the PE checksum normalized. It refuses 4.10.2223, SB16 patches
+and other unknown modifications. This stricter requirement does **not** limit
+the existing FM/MIDI patcher's supported builds. Keep current leaves an already
+enabled workaround enabled; Enable is never selected automatically.
+
+Testing covered 8-bit 11025/22050 Hz mono/stereo streaming and Doom on a Dell
+M4800 with WDMHDA 0.27. Other machines/games and long loaded sessions still need
+validation. `SBPCM ... off` removes only this
+workaround while retaining current FM/MIDI routing. See
+[PCM instructions and limitations](installer/PCM.TXT) and
+[payload source/build details](installer/pcm/README.md). No complete Microsoft
+driver is distributed.
 
 `SBPATCH.EXE` is deliberately careful: it finds each port table by byte pattern,
 required to match exactly once (so it works across Win98 builds rather than a

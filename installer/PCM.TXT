@@ -1,0 +1,83 @@
+OPTIONAL SBEMUL PCM WORKAROUND v1 - EXPERIMENTAL
+==============================================
+
+This is NOT required for VOPL3 operation. It is separate from the FM/MIDI
+port-routing patch. Keep the current setting unless you want to test it.
+
+WHY
+Some DOS games in Windows 98 have choppy/repeated digital sound effects,
+even while FM/MIDI music is clean. In the investigated cases SBEMUL could
+consume samples faster than the game's DMA-count-based refill loop supplied
+them, submitting stale data. Large packet sizes also hurt short-lead loops.
+This workaround adjusts packet sizes and paces consumption against observed
+DMA-count queries. It does not rewrite the samples, fake an independent DMA
+position, add a busy wait, or change FM/MIDI routing. It is not a general
+fix for Windows DirectSound/waveOut games, pure DOS, or every DOS sound issue.
+
+SCOPE AND EVIDENCE
+Only the exact tested Microsoft SBEMUL 4.10.2222 binary is accepted, with
+either stock or VOPL3 FM/MIDI port tables. SHA-256 checks the complete image
+apart from those recognized tables and the PE checksum. The checksum is
+recomputed on every actual change. The file version remains 4.10.2222;
+use SBPCM's status command to distinguish the patched driver.
+
+4.10.2223, Windows ME variants, SB16-enable modifications, earlier experimental
+PCM patches and other altered binaries are refused. Version text alone is
+not enough. Do not replace a newer driver just to enable this optional patch.
+The existing FM/MIDI patcher can still support builds this PCM patch refuses.
+
+The changed paths are nominal 11025/22050 Hz, 8-bit mono/stereo streams.
+The existing Doom-specific block guard is retained. Other eligible streams
+use an 18 ms consumption allowance after a recognized DMA-count query, with
+a 50 ms stale-query fallback. Streams without these queries do not arm that
+gate. Packet sizes are nominally 64 bytes for 11025 mono and 128 bytes for
+the other three formats (actual chunks depend on original block alignment).
+Other formats retain the original packet selector and bypass this pacing.
+
+Hardware testing: Dell M4800, Windows 98 SE, WDMHDA 0.27. Fourteen synthetic
+captures covered short-lead polling, IRQ refill and prefilled loops, with
+no active-source mismatches or sustained gaps in captured WDMHDA output.
+Two Doom demos (six shots) retained the earlier clean-gunshot fix.
+The standalone assembly also passed instruction/relocation tests.
+No diagnostic WDMHDA driver is needed; no WDMHDA import or capture hook is included.
+
+This is not universal compatibility evidence. Other machines/games, longer
+loaded sessions, single-cycle DMA and pause/resume need further testing.
+At 22050 stereo the smaller packets also limit maximum queued audio to
+about 93 ms, which may matter under load. Keep a known-working rollback.
+
+INSTALL / CHANGE / REMOVE ONLY THIS WORKAROUND
+INSTALL.BAT offers Keep current / Enable / Disable independently of FM/MIDI.
+Keep current does not remove a patch already installed. No timeout selects
+Enable automatically. Unsupported PCM requests do not invalidate VOPL3's
+separate FM/MIDI installation.
+
+Close DOS games first. From Windows (Win32 utility, NOT a pure DOS program):
+  C:\VOPL3\SBPCM.EXE C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS status
+  C:\VOPL3\SBPCM.EXE C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS on
+  C:\VOPL3\SBPCM.EXE C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS off
+
+Restart Windows normally after an actual change. Repeating on/off is safe.
+Off reverses only this patch, preserving the CURRENT FM/MIDI port settings;
+it does not restore an old port choice from a backup. Uninstalling VOPL3 also
+attempts to remove this patch, including from an already-patched .orig backup.
+
+FILES / RECOVERY
+Your own driver is patched. No complete Microsoft driver is distributed.
+The first pre-change file is kept as SBEMUL.SYS.pcm-backup and never
+overwritten; it may already contain the workaround if your first operation
+was Off. SBPATCH's separate SBEMUL.SYS.orig backup is not changed by SBPCM.
+Do not blindly restore either backup: its FM/MIDI routing may be older than
+your current VOPL3 settings. Prefer Off for normal rollback.
+
+The new file is fully validated in memory, written and flushed to .pcm-new,
+then the original is renamed to .pcm-old before replacing it. This avoids
+truncating the live path on a failed write, but two Win98 file renames are
+not a power-loss-atomic transaction. If replacement fails, restoration is
+attempted. If recovery fails or power is lost between renames, restore
+SBEMUL.SYS.pcm-old to SBEMUL.SYS before booting Windows. Inspect leftovers
+before removing them; SBPCM refuses to overwrite .pcm-new or .pcm-old.
+If the file is in use, close DOS applications and retry in Windows after
+a normal restart. Do not use Restart in MS-DOS mode to run this utility.
+
+Source and reproducible payload generation: installer/pcm/README.md.

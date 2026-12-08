@@ -13,6 +13,7 @@ ECHO        FM volume, status; you choose if it starts with Windows)
 ECHO     4. set up SBEMUL so it leaves the chosen ports alone (digital
 ECHO        audio stays): FM through SBEMUL's own SoftFM registry setting,
 ECHO        MIDI by patching SBEMUL.SYS. Original backed up.
+ECHO     5. optionally apply an experimental DOS digital-audio workaround.
 ECHO   First you choose who handles the FM ports and the MIDI ports.
 ECHO.
 ECHO   (If VOPL3 is already installed, this will stop the running renderer
@@ -76,6 +77,26 @@ IF NOT "%VOPLFM%"=="sbemul" SET VOPLSB=fm
 IF "%VOPLMIDI%"=="vopl" SET VOPLSB=%VOPLSB% midi
 
 ECHO.
+ECHO   Optional experimental SBEMUL digital-audio workaround:
+ECHO   Some DOS games produce choppy/repeated sound effects when SBEMUL
+ECHO   consumes their audio faster than they refill it. This adjusts packet
+ECHO   sizes and DMA-query pacing for tested 11/22 kHz 8-bit streams.
+ECHO   It does not change FM/MIDI routing and is NOT needed for VOPL3.
+ECHO   Tested with Doom and controlled mono/stereo tests on a Dell M4800;
+ECHO   not a universal fix. Exact supported SBEMUL 4.10.2222 image only.
+ECHO     1 = Keep current setting (no PCM changes)
+ECHO     2 = Enable the experimental workaround
+ECHO     3 = Disable this workaround, keeping FM/MIDI choices
+SET VOPLPCM=keep
+CHOICE /C:123 PCM workaround
+IF ERRORLEVEL 3 GOTO pcmoff
+IF ERRORLEVEL 2 SET VOPLPCM=on
+GOTO pcmchosen
+:pcmoff
+SET VOPLPCM=off
+:pcmchosen
+
+ECHO.
 ECHO Stopping any running VOPL3 renderer / control panel ...
 IF EXIST VOPLSTOP.EXE VOPLSTOP.EXE
 
@@ -106,6 +127,9 @@ REM The uninstaller goes in with the install, so VOPL3 can be removed later
 REM without hunting down this package again.
 COPY UNINSTALL.BAT C:\VOPL3 >NUL
 COPY UNINSTALL.REG C:\VOPL3 >NUL
+COPY SBPCM.EXE C:\VOPL3 >NUL
+IF NOT EXIST C:\VOPL3\SBPCM.EXE GOTO copyerr
+COPY PCM.TXT C:\VOPL3 >NUL
 SET VOPLREN=srv
 REM VOPL3 not playing FM: no synthesis, so the choice of OPL3 emulator doesn't matter
 IF NOT "%VOPLFM%"=="vopl" GOTO rendone
@@ -175,6 +199,13 @@ ECHO [5/5] Setting up SBEMUL.SYS to leave the chosen ports alone ...
 SBPATCH.EXE C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS %VOPLSB%
 IF ERRORLEVEL 1 GOTO sberr
 
+IF "%VOPLPCM%"=="keep" GOTO pcmkept
+SBPCM.EXE C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS %VOPLPCM%
+IF ERRORLEVEL 1 GOTO pcmerr
+GOTO pcmcomplete
+:pcmkept
+ECHO   Optional PCM workaround left unchanged.
+:pcmcomplete
 ECHO.
 ECHO   ===================  INSTALL COMPLETE  ===================
 ECHO   Please REBOOT now.
@@ -192,6 +223,15 @@ ECHO   (C:\VOPL3\VOPLCFG.EXE) - or in the Multimedia control panel or
 ECHO   C:\VOPL3\VOPL3.INI (run MIDILIST.EXE to list device indices).
 GOTO end
 
+:pcmerr
+ECHO.
+ECHO   VOPL3 and its FM/MIDI routing are installed. The optional PCM
+ECHO   request failed. Read the SBPCM message above and PCM.TXT.
+ECHO   Unsupported versions are left unchanged and do not need this patch
+ECHO   to use VOPL3. If a file recovery error was reported, resolve it
+ECHO   before rebooting. Otherwise restart normally for VOPL3.
+GOTO end
+
 :sberr
 ECHO.
 ECHO   NOTE: the VxD + renderer are installed, but SBEMUL.SYS could not be
@@ -200,6 +240,8 @@ ECHO   digital audio will not work in DOS games until it is patched. If it
 ECHO   was in use, finish from MS-DOS mode (Start - Shut Down - Restart in
 ECHO   MS-DOS mode), change to this drive, and run:
 ECHO       SBPATCH.EXE C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS %VOPLSB%
+ECHO   The optional PCM choice has not been applied. See PCM.TXT to apply
+ECHO   it separately after resolving the port-routing step.
 GOTO end
 
 :inuse
@@ -214,11 +256,13 @@ ECHO   INSTALL.BAT, VOPL3.VXD, VOPLSRV.EXE, VOPLFAST.EXE, VOPLDB.EXE, VOPLYM.EXE
 ECHO   VOPLCFG.EXE, SBPATCH.EXE, VOPLSTOP.EXE, INSTALL.REG, VOPLCFG.REG,
 ECHO   MIDION.REG, FMSBEMUL.REG, FMFREE.REG, RUNFAST.REG, RUNDB.REG and
 ECHO   RUNYM.REG.
+ECHO   The optional PCM controls also require SBPCM.EXE and PCM.TXT.
 
 :end
 SET VOPLFM=
 SET VOPLMIDI=
 SET VOPLSB=
 SET VOPLREN=
+SET VOPLPCM=
 ECHO.
 PAUSE

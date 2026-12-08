@@ -84,7 +84,7 @@ Run these from the repo root, in order:
   device enumeration, and `advapi32`). It shares `renderer/vopl3ipc.h` — the
   renderer status/control contract — and attaches the app icon
   (`resource.rc` → `voplcfg.ico`) with `wrc` after linking.
-- **`installer\build.ps1`** builds `SBPATCH.EXE` and `VOPLSTOP.EXE` from their
+- **`installer\build.ps1`** builds `SBPATCH.EXE`, `SBPCM.EXE` and `VOPLSTOP.EXE` from their
   `.C` sources and `MIDILIST.EXE` from `tests/MIDILIST.C`, then assembles
   `installer/dist/` — the VxD, the four renderer builds (+ `DBOPL-LICENSE.txt`,
   the GPL text that must travel with `VOPLDB.EXE`, and `YMFM-LICENSE.txt`,
@@ -145,3 +145,12 @@ syntax, so `build-adlibtst.ps1` needs **NASM** (<https://www.nasm.us/>): put
 | ymfm (OPL3 parts, commit 81aec25, + Open Watcom patch) | `ymfm/` | BSD 3-clause (`ymfm/LICENSE`) |
 | `fixlink` + VxD glue headers (`vmm.h`, `io32.h`, `code32.h`) | `ref/vmdisp9x/fixlink/`, `vxd/` | MIT (`ref/vmdisp9x/LICENSE`) |
 | Open Watcom 2.0 | `tools/ow` (not committed) | Sybase Open Watcom Public License |
+
+### Optional SBEMUL PCM payload
+
+Normal installer builds compile `SBPCM.C` with the checked-in `PCM_DATA.H`;
+no additional tools or Microsoft binary are needed. To reproduce the delta
+from its assembly source, see [installer/pcm/README.md](installer/pcm/README.md).
+That maintainer-only step requires Python, pefile, NASM and a private copy of
+the exact supported SBEMUL 4.10.2222 image. Instruction tests additionally use
+Unicorn. Generated SYS files belong in ignored `tools/pcm-test`, not the repo.

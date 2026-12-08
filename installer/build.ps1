@@ -19,6 +19,12 @@ try {
     Move-Item SBPATCH.EXE (Join-Path $dist 'SBPATCH.EXE') -Force
     Remove-Item SBPATCH.OBJ -ErrorAction SilentlyContinue
 
+    # Optional PCM patcher uses the checked-in, reproducible delta header.
+    & wcl386.exe -q -bt=nt -l=nt SBPCM.C
+    if ($LASTEXITCODE) { throw "SBPCM build failed ($LASTEXITCODE)" }
+    Move-Item SBPCM.EXE (Join-Path $dist 'SBPCM.EXE') -Force
+    Remove-Item SBPCM.OBJ -ErrorAction SilentlyContinue
+
     & wcl386.exe -q -bt=nt -l=nt VOPLSTOP.C
     if ($LASTEXITCODE) { throw "VOPLSTOP build failed ($LASTEXITCODE)" }
     Move-Item VOPLSTOP.EXE (Join-Path $dist 'VOPLSTOP.EXE') -Force
@@ -52,7 +58,13 @@ try {
     Remove-Item MIDILIST.OBJ -ErrorAction SilentlyContinue
 
     # 3. copy the runtime text files, normalised to CRLF for DOS
-    foreach ($t in 'INSTALL.BAT','UNINSTALL.BAT','INSTALL.REG','UNINSTALL.REG','MIDION.REG','FMSBEMUL.REG','FMFREE.REG','RUNFAST.REG','RUNDB.REG','RUNYM.REG','VOPLCFG.REG','README.TXT','VOPL3.INI') {
+    $runtimeTextFiles = @(
+        'INSTALL.BAT', 'UNINSTALL.BAT', 'INSTALL.REG', 'UNINSTALL.REG',
+        'MIDION.REG', 'FMSBEMUL.REG', 'FMFREE.REG',
+        'RUNFAST.REG', 'RUNDB.REG', 'RUNYM.REG', 'VOPLCFG.REG',
+        'README.TXT', 'PCM.TXT', 'VOPL3.INI'
+    )
+    foreach ($t in $runtimeTextFiles) {
         $src = Join-Path $PSScriptRoot $t
         $dst = Join-Path $dist $t
         $c = ([IO.File]::ReadAllText($src) -replace "`r`n","`n") -replace "`n","`r`n"

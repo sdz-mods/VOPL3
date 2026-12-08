@@ -9,10 +9,30 @@ PAUSE
 ECHO Restoring original SBEMUL.SYS ...
 IF NOT EXIST C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS.orig GOTO nosbrestore
 ATTRIB -R C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS
-DEL C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS
 COPY C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS.orig C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS >NUL
+IF ERRORLEVEL 1 GOTO restoreerr
 DEL C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS.orig
 :nosbrestore
+
+REM Also handles an .orig backup that already contained PCM v1.
+ECHO Removing the optional PCM workaround, if recognized ...
+IF EXIST C:\VOPL3\SBPCM.EXE GOTO pcminst
+IF NOT EXIST SBPCM.EXE GOTO pcmabsent
+SBPCM.EXE C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS off
+GOTO pcmresult
+:pcminst
+C:\VOPL3\SBPCM.EXE C:\WINDOWS\SYSTEM32\DRIVERS\SBEMUL.SYS off
+:pcmresult
+IF ERRORLEVEL 1 GOTO pcmwarning
+GOTO pcmdone
+:pcmabsent
+ECHO   SBPCM.EXE not found; optional PCM workaround not checked.
+GOTO pcmdone
+:pcmwarning
+ECHO   PCM removal did not succeed. See the message above and PCM.TXT.
+ECHO   An unsupported driver is not modified. Keep SBPCM.EXE for recovery.
+ECHO   Resolve any file recovery error before rebooting.
+:pcmdone
 
 ECHO Removing registry entries ...
 REM Run from the package folder, or from the copy installed in C:\VOPL3.
@@ -39,7 +59,12 @@ ECHO NUL=C:\VOPL3\VOPL3NEW.INI>>C:\WINDOWS\WININIT.INI
 
 ECHO.
 ECHO   Done. Reboot to complete removal.
-ECHO   Afterwards C:\VOPL3 holds nothing but this uninstaller (a running
-ECHO   batch file cannot delete itself) - remove the folder if you want
-ECHO   it gone.
+ECHO   This uninstaller, SBPCM.EXE and PCM.TXT remain for reference/recovery.
+ECHO   Remove C:\VOPL3 afterwards if you no longer need them.
+GOTO end
+:restoreerr
+ECHO   Could not restore SBEMUL.SYS. The .orig backup has been kept.
+ECHO   Close DOS applications and retry after a normal Windows restart.
+ECHO   Uninstall stopped before removing VOPL3's registry settings.
+:end
 PAUSE

@@ -197,6 +197,24 @@ UNINSTALL
   after the reboot C:\VOPL3 holds only the uninstaller - remove the folder
   by hand if you want it gone.
 
+OPTIONAL EXPERIMENTAL DIGITAL-AUDIO WORKAROUND
+  INSTALL.BAT also offers Keep current / Enable / Disable for a separate
+  SBEMUL PCM workaround. It addresses choppy/repeated DOS sound effects by
+  adjusting packet sizes and pacing consumption against DMA-count queries.
+  It is NOT required for VOPL3, and does not change FM/MIDI routing.
+
+  Only the exact tested 4.10.2222 image (stock or VOPL3 ports) is accepted
+  by full-image SHA-256 checks, apart from known ports and PE checksum.
+  4.10.2223, SB16 patches and other modifications are refused. This does
+  not restrict the separate FM/MIDI patcher described below.
+
+  Tested: 11/22 kHz 8-bit mono/stereo streaming and Doom on Dell M4800,
+  WDMHDA 0.27. Not a universal fix; broader game/hardware testing is needed.
+  Keep current leaves the existing state alone. No automatic enable.
+  SBPCM.EXE is copied to C:\VOPL3 for status/on/off without reinstalling.
+  Off preserves current FM/MIDI settings. Restart after a change.
+  Read PCM.TXT for commands, scope, backups and recovery details.
+
 ABOUT THE SBEMUL PATCH
   SBEMUL claims its FM ports only to fake AdLib *detection* - it makes no FM
   sound. These are the AdLib ports 388-38B and the Sound Blaster's own FM
@@ -240,6 +258,7 @@ FILES
   RUNYM.REG                     Nuked OPL3 (applied if chosen)
   VOPLCFG.REG                   control-panel autostart (applied if chosen)
   SBPATCH.EXE                   the SBEMUL.SYS patcher
+  SBPCM.EXE / PCM.TXT           optional PCM patcher and instructions
   MIDILIST.EXE                  lists MIDI output devices (for MIDI = VOPL3)
   VOPL3.VXD                     OPL3 (+ optional MPU-401 MIDI) port-trap VxD
   VOPLSRV.EXE                   renderer, Nuked OPL3 backend (LGPL 2.1)
